@@ -52,7 +52,7 @@ export const en = {
     allScanlators: "All groups",
     openChapters: "Open chapter list",
     chapterBrowserHint:
-      "Open the full chapter list in a separate screen to browse, select, and download with more space.",
+      "Open the full chapter list.",
     availableChapters: "{count} chapter(s) available",
   },
   downloads: {

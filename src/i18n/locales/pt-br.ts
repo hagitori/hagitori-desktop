@@ -51,7 +51,7 @@ export const ptBr = {
     allScanlators: "Todos os grupos",
     openChapters: "Abrir lista de capítulos",
     chapterBrowserHint:
-      "Abra a lista completa de capítulos em uma tela separada para navegar, selecionar e baixar com mais espaço.",
+      "Abra a lista completa de capítulos.",
     availableChapters: "{count} capítulo(s) disponível(is)",
   },
   downloads: {
