@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { DownloadProgress } from "../types";
+import { isFailedStatus } from "@/stores/download/utils";
 
 interface RetryInfo {
   chapterId: string;
@@ -57,10 +58,8 @@ export const useDownloadStore = create<DownloadStore>((set) => ({
     }),
   clearFailed: () =>
     set((state) => {
-      const isFailed = (s: DownloadProgress["status"]) =>
-        typeof s === "object" && "failed" in s;
       const failedNumbers = state.queue
-        .filter((i) => isFailed(i.status))
+        .filter((i) => isFailedStatus(i.status))
         .map((i) => i.chapterNumber);
       const newRetryMap = { ...state.retryMap };
       for (const num of failedNumbers) {
@@ -70,7 +69,7 @@ export const useDownloadStore = create<DownloadStore>((set) => ({
         }
       }
       return {
-        queue: state.queue.filter((i) => !isFailed(i.status)),
+        queue: state.queue.filter((i) => !isFailedStatus(i.status)),
         retryMap: newRetryMap,
       };
     }),
