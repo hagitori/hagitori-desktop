@@ -1,7 +1,8 @@
 //! `MangaProvider` implementation via JavaScript extensions (QuickJS).
 
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use parking_lot::RwLock;
 
 use async_trait::async_trait;
 use tokio::sync::{Mutex, Semaphore};
@@ -62,6 +63,18 @@ impl JsExtension {
         format!("{preamble}{source}")
     }
 
+    fn should_discard_worker(result: &Result<serde_json::Value>) -> bool {
+        match result {
+            Err(HagitoriError::Extension(msg)) => {
+                msg.contains("worker task is not responding")
+                    || msg.contains("worker task died during execution")
+                    || msg.contains("worker task died during initialization")
+                    || msg.contains("failed to create QuickJS")
+            }
+            _ => false,
+        }
+    }
+
     async fn call_js_function(
         &self,
         function_name: &str,
@@ -70,7 +83,7 @@ impl JsExtension {
         // reject calls after too many consecutive failures
         let failures = self.consecutive_failures.load(Ordering::Relaxed);
         if failures >= MAX_CONSECUTIVE_FAILURES {
-            let id = self.meta.read().map(|m| m.id.clone()).unwrap_or_default();
+            let id = self.meta.read().id.clone();
             return Err(HagitoriError::extension(format!(
                 "extension '{id}' disabled after {failures} consecutive failures"
             )));
@@ -86,6 +99,7 @@ impl JsExtension {
 
         // call method on worker (async)
         let result = worker.call(function_name, args).await;
+        let discard_worker = Self::should_discard_worker(&result);
 
         // browser is not closed here, it persists so that subsequent calls
         // can reuse the same browser session with its CF cookies intact. 
@@ -96,9 +110,16 @@ impl JsExtension {
             self.release_worker(worker).await;
         } else {
             let count = self.consecutive_failures.fetch_add(1, Ordering::Relaxed) + 1;
-            tracing::warn!(
-                "worker discarded after failure ({count}/{MAX_CONSECUTIVE_FAILURES})"
-            );
+            if discard_worker {
+                tracing::warn!(
+                    "worker discarded after fatal runtime failure ({count}/{MAX_CONSECUTIVE_FAILURES})"
+                );
+            } else {
+                tracing::warn!(
+                    "worker kept after recoverable extension failure ({count}/{MAX_CONSECUTIVE_FAILURES})"
+                );
+                self.release_worker(worker).await;
+            }
         }
 
         result
@@ -114,8 +135,8 @@ impl JsExtension {
 
         // pool empty create new worker (async)
         let (script, has_browser, has_crypto, domains) = {
-            let meta = self.meta.read().map_err(|e| HagitoriError::extension(format!("meta lock poisoned: {e}")))?;
-            let script = self.script.read().map_err(|e| HagitoriError::extension(format!("script lock poisoned: {e}")))?.clone();
+            let meta = self.meta.read();
+            let script = self.script.read().clone();
             let has_browser = meta.features.iter().any(|f| f == "browser");
             let has_crypto = meta.features.iter().any(|f| f == "crypto");
             let domains = Arc::new(meta.domains.clone());
@@ -139,7 +160,7 @@ impl JsExtension {
 #[async_trait]
 impl MangaProvider for JsExtension {
     fn meta(&self) -> ExtensionMeta {
-        self.meta.read().expect("meta lock poisoned").clone()
+        self.meta.read().clone()
     }
 
     async fn get_manga(&self, url: &str) -> Result<Manga> {
@@ -147,7 +168,7 @@ impl MangaProvider for JsExtension {
             .call_js_function("getManga", vec![serde_json::Value::String(url.to_string())])
             .await?;
 
-        let id = self.meta.read().expect("meta lock poisoned").id.clone();
+        let id = self.meta.read().id.clone();
         json_to_manga(&result, &id)
     }
 
@@ -182,19 +203,23 @@ impl MangaProvider for JsExtension {
             )
             .await?;
 
-        let id = self.meta.read().expect("meta lock poisoned").id.clone();
+        let id = self.meta.read().id.clone();
         json_to_details(&result, &id)
     }
 
     fn set_lang(&self, lang: &str) {
         let new_script = {
-            let mut meta = self.meta.write().expect("meta lock poisoned");
+            let mut meta = self.meta.write();
             meta.lang = lang.to_string();
             Arc::new(Self::build_script(lang, &meta.id, &self.source))
         };
-        *self.script.write().expect("script lock poisoned") = new_script;
+        *self.script.write() = new_script;
         // invalidate all workers so they get recreated with the new script/lang
-        self.workers.blocking_lock().clear();
+        // use try_lock to avoid panicking inside an async runtime;
+        // if workers are busy, they will pick up the new script on next acquire.
+        if let Ok(mut pool) = self.workers.try_lock() {
+            pool.clear();
+        }
         self.consecutive_failures.store(0, Ordering::Relaxed);
     }
 }

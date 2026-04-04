@@ -24,6 +24,7 @@ md-5.workspace = true
 hmac.workspace = true
 chrono.workspace = true
 getrandom = "0.4.1"
+parking_lot.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full", "test-util"] }
