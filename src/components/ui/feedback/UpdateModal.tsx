@@ -1,6 +1,6 @@
 import { Download, Loader2, X } from "lucide-react";
-import { useAppUpdater } from "../../hooks/useAppUpdater";
-import { useTranslation } from "../../hooks/useTranslation";
+import { useAppUpdater } from "@/hooks/useAppUpdater";
+import { useTranslation } from "@/hooks/useTranslation";
 
 /** Strip markdown badges, images, headings, and empty lines from release notes */
 function cleanReleaseNotes(body: string): string {

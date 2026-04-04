@@ -15,7 +15,12 @@ Padronizar o frontend desktop em uma estrutura previsivel, com separacao clara e
 ```text
 src/
   components/
-    ui/                # componentes compartilhados e agnosticos de feature
+    ui/
+      actions/         # botoes e acionadores compartilhados
+      display/         # card, badge, skeleton, empty state, progress
+      feedback/        # toast, modal de update e outros feedbacks globais
+      forms/           # input, select, toggle e controles de formulario
+      layout/          # layout estrutural compartilhado
   features/
     downloads/
     extensions/
@@ -35,6 +40,7 @@ src/
 ## Regras
 
 - `src/components/ui` deve conter apenas componentes reutilizaveis e sem regra de negocio de feature.
+- Dentro de `src/components/ui`, separar por responsabilidade (`actions`, `display`, `feedback`, `forms`, `layout`).
 - Tudo que for especifico de uma tela ou dominio deve viver em `src/features/<feature>`.
 - Cada feature pode ter `pages`, `components` e `hooks`.
 - `src/hooks` deve conter apenas hooks compartilhados por varias features.
@@ -42,6 +48,7 @@ src/
 - `src/stores` concentra estado global, persistencia e helpers de migracao.
 - Rotas em `App.tsx` devem importar paginas direto de `src/features/*/pages`.
 - Evitar criar wrappers em `src/pages`. Se uma rota existe, ela pertence a uma feature.
+- `src/components/ui/index.ts` deve continuar sendo a fachada publica da UI compartilhada.
 
 ## Mapeamento atual
 

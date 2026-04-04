@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
-import Sidebar from "./Sidebar";
-import { ToastContainer } from "./Toast";
+import Sidebar from "@/components/ui/layout/Sidebar";
+import { ToastContainer } from "@/components/ui/feedback/Toast";
 import { useDownloadProgress } from "@/hooks/useDownloadProgress";
 import { useConfig } from "@/hooks/useConfig";
 
