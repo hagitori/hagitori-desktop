@@ -46,6 +46,7 @@ fn pages_serde_roundtrip() {
         pages: vec!["https://cdn.com/p1.jpg".to_string()],
         headers: Some(headers),
         use_browser: false,
+        request_interval_ms: None,
         scanlator: None,
     };
 

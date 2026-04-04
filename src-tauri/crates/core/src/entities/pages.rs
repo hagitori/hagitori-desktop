@@ -13,6 +13,8 @@ pub struct Pages {
     pub headers: Option<HashMap<String, String>>,
     #[serde(default)]
     pub use_browser: bool,
+    #[serde(default)]
+    pub request_interval_ms: Option<u64>,
     pub scanlator: Option<String>,
 }
 
@@ -30,6 +32,7 @@ impl Pages {
             pages,
             headers: None,
             use_browser: false,
+            request_interval_ms: None,
             scanlator: None,
         }
     }

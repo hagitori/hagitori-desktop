@@ -85,6 +85,8 @@ pub struct JsPages {
     pub headers: Option<std::collections::HashMap<String, String>>,
     #[qjs(skip_trace)]
     pub use_browser: bool,
+    #[qjs(skip_trace)]
+    pub request_interval_ms: Option<u64>,
 }
 
 #[rquickjs::methods]
@@ -99,6 +101,7 @@ impl JsPages {
             pages: data.get("urls")?,
             headers: data.get("headers").unwrap_or(None),
             use_browser: data.get("useBrowser").unwrap_or(false),
+            request_interval_ms: data.get("requestIntervalMs").unwrap_or(None),
         })
     }
 }

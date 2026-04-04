@@ -180,6 +180,21 @@ impl DownloadEngine {
         } else {
             // HTTP path: use semaphore for concurrency control
             let request_options = self.build_request_options(pages.headers.as_ref());
+            let request_interval = pages
+                .request_interval_ms
+                .filter(|ms| *ms > 0)
+                .map(std::time::Duration::from_millis);
+            let next_request_at = request_interval
+                .map(|_| Arc::new(Mutex::new(tokio::time::Instant::now())));
+
+            if let Some(interval) = request_interval {
+                tracing::info!(
+                    "request pacing enabled: {}:{} ({}ms)",
+                    pages.manga_name,
+                    pages.chapter_number,
+                    interval.as_millis()
+                );
+            }
 
             for (index, page_url) in pages.pages.iter().enumerate() {
                 let semaphore = self.page_semaphore.clone();
@@ -193,10 +208,27 @@ impl DownloadEngine {
                 let max_retries = self.config.max_retries;
                 let opts = request_options.clone();
                 let image_format = self.config.image_format.clone();
+                let request_interval = request_interval;
+                let next_request_at = next_request_at.clone();
                 let completed = completed_count.clone();
                 let page_number = index + 1;
 
                 handles.push(tokio::spawn(async move {
+                    if cancel.is_cancelled() {
+                        return Err(HagitoriError::download("download cancelled"));
+                    }
+
+                    if let (Some(interval), Some(next_request_at)) =
+                        (request_interval, next_request_at.as_ref())
+                    {
+                        let mut next_allowed = next_request_at.lock().await;
+                        let now = tokio::time::Instant::now();
+                        if *next_allowed > now {
+                            tokio::time::sleep_until(*next_allowed).await;
+                        }
+                        *next_allowed = tokio::time::Instant::now() + interval;
+                    }
+
                     let _permit = semaphore.acquire().await.map_err(|_| {
                         HagitoriError::download("download semaphore closed")
                     })?;
