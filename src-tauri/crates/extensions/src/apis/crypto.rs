@@ -2,6 +2,14 @@
 
 use rquickjs::{Ctx, Function, Object};
 
+fn hex_encode(bytes: impl AsRef<[u8]>) -> String {
+    bytes
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 pub fn register<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
     let globals = ctx.globals();
 
@@ -14,7 +22,7 @@ pub fn register<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
             use md5::{Digest, Md5};
             let mut hasher = Md5::new();
             hasher.update(input.as_bytes());
-            format!("{:x}", hasher.finalize())
+            hex_encode(hasher.finalize())
         })?,
     )?;
 
@@ -25,7 +33,7 @@ pub fn register<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
             use sha2::{Digest, Sha256};
             let mut hasher = Sha256::new();
             hasher.update(input.as_bytes());
-            format!("{:x}", hasher.finalize())
+            hex_encode(hasher.finalize())
         })?,
     )?;
 
@@ -36,7 +44,7 @@ pub fn register<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
             use sha2::{Digest, Sha512};
             let mut hasher = Sha512::new();
             hasher.update(input.as_bytes());
-            format!("{:x}", hasher.finalize())
+            hex_encode(hasher.finalize())
         })?,
     )?;
 
@@ -44,13 +52,13 @@ pub fn register<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
     crypto_obj.set(
         "hmacSha256",
         Function::new(ctx.clone(), |key: String, msg: String| -> rquickjs::Result<String> {
-            use hmac::{Hmac, Mac};
+            use hmac::{Hmac, Mac, digest::KeyInit};
             use sha2::Sha256;
             type HmacSha256 = Hmac<Sha256>;
             let mut mac = HmacSha256::new_from_slice(key.as_bytes())
                 .map_err(|e| rquickjs::Error::new_from_js_message("crypto", "hmac", &format!("{e}")))?;
             mac.update(msg.as_bytes());
-            Ok(format!("{:x}", mac.finalize().into_bytes()))
+            Ok(hex_encode(mac.finalize().into_bytes()))
         })?,
     )?;
 
@@ -58,13 +66,13 @@ pub fn register<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
     crypto_obj.set(
         "hmacSha512",
         Function::new(ctx.clone(), |key: String, msg: String| -> rquickjs::Result<String> {
-            use hmac::{Hmac, Mac};
+            use hmac::{Hmac, Mac, digest::KeyInit};
             use sha2::Sha512;
             type HmacSha512 = Hmac<Sha512>;
             let mut mac = HmacSha512::new_from_slice(key.as_bytes())
                 .map_err(|e| rquickjs::Error::new_from_js_message("crypto", "hmac", &format!("{e}")))?;
             mac.update(msg.as_bytes());
-            Ok(format!("{:x}", mac.finalize().into_bytes()))
+            Ok(hex_encode(mac.finalize().into_bytes()))
         })?,
     )?;
 

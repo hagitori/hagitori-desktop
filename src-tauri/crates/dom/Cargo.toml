@@ -4,8 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-ego-tree = "=0.10.0"
-html5ever = "=0.36.1"
+ego-tree = "=0.11.0"
+html5ever = "=0.39.0"
 scraper = { workspace = true }
 thiserror = { workspace = true }
 
