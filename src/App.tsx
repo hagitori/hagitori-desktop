@@ -15,6 +15,9 @@ const LibrarySourcePage = lazy(
 const MangaDetailPage = lazy(
   () => import("@/features/library/pages/MangaDetailPage"),
 );
+const MangaChaptersPage = lazy(
+  () => import("@/features/library/pages/MangaChaptersPage"),
+);
 const DownloadsPage = lazy(
   () => import("@/features/downloads/pages/DownloadsPage"),
 );
@@ -88,6 +91,7 @@ function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/library/:source" element={<LibrarySourcePage />} />
               <Route path="/manga/:id" element={<MangaDetailPage />} />
+              <Route path="/manga/:id/chapters" element={<MangaChaptersPage />} />
               <Route path="/downloads" element={<DownloadsPage />} />
               <Route path="/extensions" element={<ExtensionsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

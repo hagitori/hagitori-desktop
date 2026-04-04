@@ -9,11 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button, EmptyState, SkeletonChapterRow } from "@/components/ui";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { Chapter } from "@/types";
-
-interface SelectableChapter extends Chapter {
-  selected: boolean;
-}
+import type { SelectableChapter } from "@/features/library/types";
 
 export interface ChapterListProps {
   sortedChapters: SelectableChapter[];

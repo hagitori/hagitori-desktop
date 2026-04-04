@@ -45,6 +45,10 @@ export const ptBr = {
     status: "Status",
     noSynopsis: "Sem sinopse disponível",
     allScanlators: "Todos os grupos",
+    openChapters: "Abrir lista de capítulos",
+    chapterBrowserHint:
+      "Abra a lista completa de capítulos em uma tela separada para navegar, selecionar e baixar com mais espaço.",
+    availableChapters: "{count} capítulo(s) disponível(is)",
   },
   downloads: {
     title: "Downloads",

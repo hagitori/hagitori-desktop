@@ -25,7 +25,7 @@ export function MangaHeader({
 }: MangaHeaderProps) {
   const { t } = useTranslation();
   return (
-    <div className="mb-4 flex gap-5 shrink-0">
+    <div className="flex flex-col gap-5 sm:flex-row">
       {/* Cover */}
       {coverSrc ? (
         <img
@@ -44,7 +44,7 @@ export function MangaHeader({
       )}
 
       {/* Details */}
-      <div className="flex min-w-0 flex-col justify-center">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
         <h1 className="text-xl font-bold tracking-tight text-foreground text-balance">
           {manga.name}
         </h1>

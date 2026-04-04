@@ -46,6 +46,10 @@ export const en = {
     status: "Status",
     noSynopsis: "No synopsis available",
     allScanlators: "All groups",
+    openChapters: "Open chapter list",
+    chapterBrowserHint:
+      "Open the full chapter list in a separate screen to browse, select, and download with more space.",
+    availableChapters: "{count} chapter(s) available",
   },
   downloads: {
     title: "Downloads",
