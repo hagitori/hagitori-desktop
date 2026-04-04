@@ -2,8 +2,8 @@ pub mod browser;
 pub mod cookies;
 pub mod crypto;
 pub mod date;
+pub mod dom;
 pub mod entities;
-pub mod html;
 pub mod http;
 pub mod session;
 pub mod utils;
@@ -27,7 +27,7 @@ pub fn register_all<'js>(
     utils::register(ctx).map_err(|e| format!("utils: {e}"))?;
     entities::register(ctx).map_err(|e| format!("entities: {e}"))?;
     http::register(ctx, data.clone(), allowed_domains).map_err(|e| format!("http: {e}"))?;
-    html::register(ctx).map_err(|e| format!("html: {e}"))?;
+    dom::register(ctx).map_err(|e| format!("dom: {e}"))?;
     cookies::register(ctx, data.clone()).map_err(|e| format!("cookies: {e}"))?;
     session::register(ctx, data.clone()).map_err(|e| format!("session: {e}"))?;
     date::register(ctx).map_err(|e| format!("date: {e}"))?;

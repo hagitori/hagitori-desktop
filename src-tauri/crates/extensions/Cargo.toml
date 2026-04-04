@@ -7,6 +7,7 @@ edition.workspace = true
 hagitori-core.workspace = true
 hagitori-http.workspace = true
 hagitori-browser.workspace = true
+hagitori-dom.workspace = true
 wreq.workspace = true
 rquickjs.workspace = true
 scraper.workspace = true

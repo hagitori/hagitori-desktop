@@ -2070,6 +2070,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "hagitori-dom"
+version = "0.0.2-beta"
+dependencies = [
+ "ego-tree",
+ "html5ever 0.36.1",
+ "scraper",
+ "thiserror 2.0.18",
+]
+
+[[package]]
 name = "hagitori-download"
 version = "0.0.2-beta"
 dependencies = [
@@ -2096,6 +2106,7 @@ dependencies = [
  "getrandom 0.4.2",
  "hagitori-browser",
  "hagitori-core",
+ "hagitori-dom",
  "hagitori-http",
  "hmac",
  "md-5",

@@ -5,6 +5,7 @@ members = [
     "crates/core",
     "crates/http",
     "crates/browser",
+    "crates/dom",
     "crates/providers",
     "crates/download",
     "crates/grouper",
@@ -90,6 +91,7 @@ tauri-plugin-opener = "2.5.3"
 hagitori-core = { path = "crates/core" }
 hagitori-http = { path = "crates/http" }
 hagitori-browser = { path = "crates/browser" }
+hagitori-dom = { path = "crates/dom" }
 hagitori-providers = { path = "crates/providers" }
 hagitori-download = { path = "crates/download" }
 hagitori-grouper = { path = "crates/grouper" }
