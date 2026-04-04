@@ -391,10 +391,8 @@ impl BrowserManager {
             state.x = x;
             state.y = y;
 
-            if step < total_steps {
-                if let Some(delay) = step_delay {
-                    tokio::time::sleep(delay).await;
-                }
+            if step < total_steps && let Some(delay) = step_delay {
+                tokio::time::sleep(delay).await;
             }
         }
 
@@ -574,10 +572,8 @@ impl BrowserManager {
             state.x = x;
             state.y = y;
 
-            if step < total_steps {
-                if let Some(delay) = step_delay {
-                    tokio::time::sleep(delay).await;
-                }
+            if step < total_steps && let Some(delay) = step_delay {
+                tokio::time::sleep(delay).await;
             }
         }
 

@@ -208,7 +208,6 @@ impl DownloadEngine {
                 let max_retries = self.config.max_retries;
                 let opts = request_options.clone();
                 let image_format = self.config.image_format.clone();
-                let request_interval = request_interval;
                 let next_request_at = next_request_at.clone();
                 let completed = completed_count.clone();
                 let page_number = index + 1;

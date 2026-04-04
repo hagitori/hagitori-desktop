@@ -51,8 +51,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ### Getting Started
 
 ```bash
-git clone https://github.com/hagitori/hagitori.git
-cd hagitori
+git clone https://github.com/hagitori/hagitori-desktop.git
+cd hagitori-desktop
 pnpm install
 pnpm tauri dev
 ```
@@ -185,7 +185,3 @@ When opening a bug report, please include:
 6. **Extension info** — if the bug involves a specific extension, include its name and version
 
 ---
-
-## Questions?
-
-If something is unclear, open a [Discussion](https://github.com/hagitori/hagitori/discussions) or reach out in an issue. We're happy to help!

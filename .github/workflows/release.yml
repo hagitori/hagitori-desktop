@@ -72,10 +72,10 @@ jobs:
           
             ## Downloads
 
-            [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)](https://github.com/hagitori/hagitori/releases/download/${{ github.ref_name }}/Hagitori_${{ steps.version.outputs.number }}_x64-setup.exe)
-            [![Linux DEB](https://img.shields.io/badge/Linux-deb-FCC624?logo=linux&logoColor=black)](https://github.com/hagitori/hagitori/releases/download/${{ github.ref_name }}/hagitori_${{ steps.version.outputs.number }}_amd64.deb)
-            [![Linux RPM](https://img.shields.io/badge/Linux-rpm-FCC624?logo=linux&logoColor=black)](https://github.com/hagitori/hagitori/releases/download/${{ github.ref_name }}/hagitori-${{ steps.version.outputs.number }}-1.x86_64.rpm)
-            [![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-FCC624?logo=linux&logoColor=black)](https://github.com/hagitori/hagitori/releases/download/${{ github.ref_name }}/hagitori_${{ steps.version.outputs.number }}_amd64.AppImage)
+            [![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)](https://github.com/hagitori/hagitori-desktop/releases/download/${{ github.ref_name }}/Hagitori_${{ steps.version.outputs.number }}_x64-setup.exe)
+            [![Linux DEB](https://img.shields.io/badge/Linux-deb-FCC624?logo=linux&logoColor=black)](https://github.com/hagitori/hagitori-desktop/releases/download/${{ github.ref_name }}/hagitori_${{ steps.version.outputs.number }}_amd64.deb)
+            [![Linux RPM](https://img.shields.io/badge/Linux-rpm-FCC624?logo=linux&logoColor=black)](https://github.com/hagitori/hagitori-desktop/releases/download/${{ github.ref_name }}/hagitori-${{ steps.version.outputs.number }}-1.x86_64.rpm)
+            [![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-FCC624?logo=linux&logoColor=black)](https://github.com/hagitori/hagitori-desktop/releases/download/${{ github.ref_name }}/hagitori_${{ steps.version.outputs.number }}_amd64.AppImage)
 
           releaseDraft: true
           prerelease: false

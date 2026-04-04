@@ -63,8 +63,8 @@ Inspired by [Pyneko](https://github.com/Lyem/Pyneko) and [HakuNeko](https://gith
 ### Development
 
 ```bash
-git clone https://github.com/hagitori/hagitori.git
-cd hagitori
+git clone https://github.com/hagitori/hagitori-desktop.git
+cd hagitori-desktop
 pnpm install
 pnpm tauri dev
 ```

@@ -2056,7 +2056,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "base64 0.22.1",
  "hagitori-browser",
@@ -2088,7 +2088,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-browser"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "base64 0.22.1",
  "chromiumoxide",
@@ -2106,7 +2106,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-config"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "chrono",
  "dirs",
@@ -2120,7 +2120,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-core"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "async-trait",
  "serde",
@@ -2131,7 +2131,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-dom"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "ego-tree",
  "html5ever 0.39.0",
@@ -2141,7 +2141,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-download"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "base64 0.22.1",
  "hagitori-browser",
@@ -2157,7 +2157,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-extensions"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2185,7 +2185,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-grouper"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "anyhow",
  "hagitori-core",
@@ -2199,7 +2199,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-http"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "hagitori-core",
  "parking_lot",
@@ -2214,7 +2214,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-providers"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "async-trait",
  "hagitori-browser",
@@ -2229,7 +2229,7 @@ dependencies = [
 
 [[package]]
 name = "hagitori-sync"
-version = "1.0.0"
+version = "1.0.0-beta"
 dependencies = [
  "hagitori-config",
  "hagitori-core",
