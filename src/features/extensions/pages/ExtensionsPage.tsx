@@ -5,25 +5,25 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
-import { AddRepoModal } from "@/components/extensions/AddRepoModal";
-import { CatalogTab } from "@/components/extensions/CatalogTab";
-import { InstalledTab } from "@/components/extensions/InstalledTab";
 import { Badge, Button, Input, useToast } from "@/components/ui";
+import { AddRepoModal } from "@/features/extensions/components/AddRepoModal";
+import { CatalogTab } from "@/features/extensions/components/CatalogTab";
+import { InstalledTab } from "@/features/extensions/components/InstalledTab";
 import { PendingUpdatesSection } from "@/features/extensions/components/PendingUpdatesSection";
 import { RepositoriesSection } from "@/features/extensions/components/RepositoriesSection";
 import { useCustomRepositories } from "@/features/extensions/hooks/useCustomRepositories";
+import { useExtensionFilters } from "@/features/extensions/hooks/useExtensionFilters";
 import { useInstalledLanguageFilter } from "@/features/extensions/hooks/useInstalledLanguageFilter";
+import { useExtensions } from "@/features/extensions/hooks/useExtensions";
+import { useSync } from "@/features/extensions/hooks/useSync";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useExtensionFilters } from "@/hooks/useExtensionFilters";
-import { useExtensions } from "@/hooks/useExtensions";
-import { useSync } from "@/hooks/useSync";
 import { autoUpdateExtensions, setExtensionLang } from "@/lib/tauri";
 import { useLibraryStore } from "@/stores/library-store";
 import type { ExtensionUpdateInfo } from "@/types";
 
 type ExtensionsTab = "installed" | "catalog" | "repositories";
 
-export default function ExtensionsDesktopPage() {
+export default function ExtensionsPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const [search, setSearch] = useState("");

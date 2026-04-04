@@ -8,15 +8,15 @@ import { useLibraryStore, getCoverUrl } from "@/stores/library-store";
 import { useDownloadStore } from "@/stores/download-store";
 import { getChapters, getDetails, downloadChapters, getManga, listExtensions } from "@/lib/tauri";
 import { Badge } from "@/components/ui";
-import { MangaHeader } from "@/components/manga/MangaHeader";
-import { ChapterList } from "@/components/manga/ChapterList";
+import { ChapterList } from "@/features/library/components/ChapterList";
+import { MangaHeader } from "@/features/library/components/MangaHeader";
 import type { Chapter, MangaDetails } from "@/types";
 
 interface SelectableChapter extends Chapter {
   selected: boolean;
 }
 
-export default function MangaDetail() {
+export default function MangaDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();

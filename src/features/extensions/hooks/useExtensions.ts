@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   listExtensions,
   removeCatalogExtension,
-} from "../lib/tauri";
+} from "@/lib/tauri";
 
 /**
  * TanStack Query wrapper for extensions.

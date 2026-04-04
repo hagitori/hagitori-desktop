@@ -3,7 +3,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { SettingsDesktopView } from "@/features/settings/components/SettingsDesktopView";
 import { useSettingsPageModel } from "@/features/settings/hooks/useSettingsPageModel";
 
-export default function Settings() {
+export default function SettingsPage() {
   const { t } = useTranslation();
   const {
     downloadPath,

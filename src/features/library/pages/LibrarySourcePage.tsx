@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, Trash2, ChevronRight } from "lucide-react";
-import { useTranslation } from "../hooks/useTranslation";
-import { useLibraryStore, getCoverUrl } from "../stores/library-store";
-import { Button, Badge, EmptyState } from "../components/ui";
+import { Badge, Button, EmptyState } from "@/components/ui";
+import { useTranslation } from "@/hooks/useTranslation";
+import { useLibraryStore, getCoverUrl } from "@/stores/library-store";
 
-export default function ExtensionManga() {
+export default function LibrarySourcePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { source } = useParams<{ source: string }>();

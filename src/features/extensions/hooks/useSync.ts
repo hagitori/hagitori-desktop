@@ -6,8 +6,8 @@ import {
   updateCatalogExtension,
   removeCatalogExtension,
   setExtensionAutoUpdate,
-} from "../lib/tauri";
-import type { ExtensionCatalog } from "../types";
+} from "@/lib/tauri";
+import type { ExtensionCatalog } from "@/types";
 
 /**
  * hook for syncing extensions with the GitHub catalog.

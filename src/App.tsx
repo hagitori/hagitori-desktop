@@ -1,20 +1,29 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useSettingsStore } from "./stores/settings-store";
-import { autoUpdateExtensions } from "./lib/tauri";
-import { useLibraryStore, migrateFromLocalStorage } from "./stores/library-store";
-import Layout from "./components/ui/Layout";
-import { UpdateModal } from "./components/ui/UpdateModal";
-import Home from "./pages/Home";
+import { Layout, UpdateModal } from "@/components/ui";
+import HomePage from "@/features/home/pages/HomePage";
+import { autoUpdateExtensions } from "@/lib/tauri";
+import { useLibraryStore, migrateFromLocalStorage } from "@/stores/library-store";
+import { useSettingsStore } from "@/stores/settings-store";
 
 // lazy-loaded routes – keeps initial bundle small for faster first paint
-const Search = lazy(() => import("./pages/Search"));
-const ExtensionManga = lazy(() => import("./pages/ExtensionManga"));
-const MangaDetail = lazy(() => import("./pages/MangaDetail"));
-const Downloads = lazy(() => import("./pages/Downloads"));
-const Extensions = lazy(() => import("./pages/Extensions"));
-const Settings = lazy(() => import("./pages/Settings"));
+const SearchPage = lazy(() => import("@/features/search/pages/SearchPage"));
+const LibrarySourcePage = lazy(
+  () => import("@/features/library/pages/LibrarySourcePage"),
+);
+const MangaDetailPage = lazy(
+  () => import("@/features/library/pages/MangaDetailPage"),
+);
+const DownloadsPage = lazy(
+  () => import("@/features/downloads/pages/DownloadsPage"),
+);
+const ExtensionsPage = lazy(
+  () => import("@/features/extensions/pages/ExtensionsPage"),
+);
+const SettingsPage = lazy(
+  () => import("@/features/settings/pages/SettingsPage"),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -75,13 +84,13 @@ function App() {
         <Suspense>
           <Routes>
             <Route element={<Layout />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/search" element={<Search />} />
-              <Route path="/library/:source" element={<ExtensionManga />} />
-              <Route path="/manga/:id" element={<MangaDetail />} />
-              <Route path="/downloads" element={<Downloads />} />
-              <Route path="/extensions" element={<Extensions />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path="/" element={<HomePage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/library/:source" element={<LibrarySourcePage />} />
+              <Route path="/manga/:id" element={<MangaDetailPage />} />
+              <Route path="/downloads" element={<DownloadsPage />} />
+              <Route path="/extensions" element={<ExtensionsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Routes>
         </Suspense>
