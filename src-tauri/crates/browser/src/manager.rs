@@ -7,13 +7,14 @@ use std::sync::OnceLock;
 use chromiumoxide::{Browser, Page};
 use futures::StreamExt;
 
-use crate::chrome::{find_chrome, build_matching_user_agent};
+use crate::chrome::{build_matching_user_agent, find_chrome};
 use crate::cloudflare::{bypass_cloudflare, CloudflareBypassOptions, CloudflareBypassResult};
 use crate::error::BrowserError;
 use crate::stealth::{
     build_stealth_config_with_options,
     BrowserOptions, StealthBrowserConfig,
 };
+use crate::types::{MouseButtonKind, MouseTarget};
 
 #[cfg(target_os = "windows")]
 const FALLBACK_STEALTH_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
@@ -31,6 +32,13 @@ fn get_default_profile_dir() -> Option<PathBuf> {
     DEFAULT_PROFILE_DIR.get().cloned()
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+struct MouseState {
+    x: f64,
+    y: f64,
+    pressed_button: Option<MouseButtonKind>,
+}
+
 pub struct BrowserManager {
     browser: Browser,
     _stealth_config: StealthBrowserConfig,
@@ -40,6 +48,9 @@ pub struct BrowserManager {
     detected_user_agent: String,
     extra_headers: HashMap<String, String>,
     is_headless: bool,
+    /// persistent page kept open across calls (navigate -> evaluate -> click …)
+    active_page: tokio::sync::Mutex<Option<Page>>,
+    mouse_state: tokio::sync::Mutex<MouseState>,
 }
 
 impl BrowserManager {
@@ -100,12 +111,19 @@ impl BrowserManager {
             detected_user_agent: detected_ua,
             extra_headers: headers,
             is_headless,
+            active_page: tokio::sync::Mutex::new(None),
+            mouse_state: tokio::sync::Mutex::new(MouseState::default()),
         })
     }
 
     /// returns whether the browser was launched in headless mode.
     pub fn is_headless(&self) -> bool {
         self.is_headless
+    }
+
+    /// returns `true` if the browser process is still running.
+    pub fn is_alive(&self) -> bool {
+        !self._handler_handle.is_finished()
     }
 
     pub async fn new_stealth_page(&self, _user_agent: Option<&str>) -> Result<Page, BrowserError> {
@@ -149,62 +167,493 @@ impl BrowserManager {
         result
     }
 
-    pub async fn evaluate_js(
-        &self,
-        url: &str,
-        js: &str,
-    ) -> Result<serde_json::Value, BrowserError> {
-        let page = self.new_stealth_page(None).await?;
-        page.goto(url).await?;
+    // ── Active-page API ──────────────────────────────────────────────────────
+    // these methods operate on a single persistent page that stays open across
+    // calls, enabling multi-step interactions (navigate -> evaluate -> click -> …).
 
-        let result = page.evaluate(js).await?;
-        let value: serde_json::Value = result.into_value()?;
-        close_page_quietly(page, "evaluate_js").await;
-        Ok(value)
+    /// Ensures an active page exists and returns the lock guard holding it.
+    async fn ensure_active_page(
+        &self,
+    ) -> Result<tokio::sync::MutexGuard<'_, Option<Page>>, BrowserError> {
+        let mut guard = self.active_page.lock().await;
+        if guard.is_none() {
+            let page = self.new_stealth_page(None).await?;
+            *guard = Some(page);
+            *self.mouse_state.lock().await = MouseState::default();
+        }
+        Ok(guard)
     }
 
-    pub async fn navigate(
-        &self,
-        url: &str,
-        wait_ms: Option<u64>,
-        wait_for_selector: Option<&str>,
-    ) -> Result<String, BrowserError> {
-        let page = self.new_stealth_page(None).await?;
-        page.goto(url).await?;
+    async fn reset_mouse_state(&self) {
+        *self.mouse_state.lock().await = MouseState::default();
+    }
 
-        if let Some(selector) = wait_for_selector {
-            let timeout = std::time::Duration::from_millis(wait_ms.unwrap_or(10_000));
-            let start = std::time::Instant::now();
-            loop {
-                if start.elapsed() >= timeout {
-                    close_page_quietly(page, "navigate/timeout").await;
+    fn escape_js_string(value: &str) -> String {
+        value.replace('\\', "\\\\").replace('\'', "\\'")
+    }
+
+    fn cdp_button(
+        button: MouseButtonKind,
+    ) -> chromiumoxide::cdp::browser_protocol::input::MouseButton {
+        use chromiumoxide::cdp::browser_protocol::input::MouseButton;
+
+        match button {
+            MouseButtonKind::Left => MouseButton::Left,
+            MouseButtonKind::Middle => MouseButton::Middle,
+            MouseButtonKind::Right => MouseButton::Right,
+        }
+    }
+
+    async fn dispatch_mouse_event(
+        page: &Page,
+        event_type: chromiumoxide::cdp::browser_protocol::input::DispatchMouseEventType,
+        x: f64,
+        y: f64,
+        button: Option<MouseButtonKind>,
+        buttons: Option<i64>,
+        click_count: Option<i64>,
+    ) -> Result<(), BrowserError> {
+        use chromiumoxide::cdp::browser_protocol::input::{
+            DispatchMouseEventParams, DispatchMouseEventPointerType,
+        };
+
+        page.execute(DispatchMouseEventParams {
+            r#type: event_type,
+            x,
+            y,
+            modifiers: None,
+            timestamp: None,
+            button: button.map(Self::cdp_button),
+            buttons,
+            click_count,
+            force: None,
+            tangential_pressure: None,
+            tilt_x: None,
+            tilt_y: None,
+            twist: None,
+            delta_x: None,
+            delta_y: None,
+            pointer_type: Some(DispatchMouseEventPointerType::Mouse),
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    async fn resolve_mouse_target_with_page(
+        page: &Page,
+        target: &MouseTarget,
+        context: &str,
+    ) -> Result<(f64, f64), BrowserError> {
+        match target {
+            MouseTarget::Selector(selector) => {
+                let escaped = Self::escape_js_string(selector);
+                let scroll_js = format!(
+                    r#"(() => {{
+                        const el = document.querySelector('{escaped}');
+                        if (!el) return false;
+                        el.scrollIntoView({{ block: 'center', behavior: 'instant' }});
+                        return true;
+                    }})()"#,
+                );
+                let did_scroll: bool =
+                    page.evaluate(scroll_js).await?.into_value().unwrap_or(false);
+                if !did_scroll {
                     return Err(BrowserError::Interaction(format!(
-                        "timeout waiting for selector '{}' on {}",
-                        selector, url
+                        "{context}: element not found: {selector}"
                     )));
                 }
-                let js = format!(
-                    "document.querySelector('{}') !== null",
-                    selector.replace('\'', "\\'")
+
+                tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+
+                let rect_js = format!(
+                    r#"(() => {{
+                        const el = document.querySelector('{escaped}');
+                        if (!el) return null;
+                        const r = el.getBoundingClientRect();
+                        return JSON.stringify({{ x: r.x, y: r.y, w: r.width, h: r.height }});
+                    }})()"#,
                 );
-                let found: bool = page
-                    .evaluate(js)
-                    .await?
-                    .into_value()
-                    .unwrap_or(false);
-                if found {
-                    break;
-                }
-                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                let rect_val: serde_json::Value = page.evaluate(rect_js).await?.into_value()?;
+                let rect_str = rect_val.as_str().ok_or_else(|| {
+                    BrowserError::Interaction(format!(
+                        "{context}: element disappeared before interaction: {selector}"
+                    ))
+                })?;
+                let rect: serde_json::Value = serde_json::from_str(rect_str).map_err(|e| {
+                    BrowserError::Interaction(format!("{context}: bad rect JSON: {e}"))
+                })?;
+
+                let x = rect["x"].as_f64().unwrap_or(0.0)
+                    + rect["w"].as_f64().unwrap_or(0.0) / 2.0;
+                let y = rect["y"].as_f64().unwrap_or(0.0)
+                    + rect["h"].as_f64().unwrap_or(0.0) / 2.0;
+                Ok((x, y))
             }
-        } else {
-            let wait = wait_ms.unwrap_or(2000);
-            tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+            MouseTarget::Position { x, y } => Ok((*x, *y)),
+        }
+    }
+
+    /// Navigates the active page to `url`. Optionally waits for a CSS selector
+    /// to appear in the DOM (polling every 200 ms up to `timeout_ms`).
+    pub async fn page_navigate(
+        &self,
+        url: &str,
+        wait_for_selector: Option<&str>,
+        timeout_ms: Option<u64>,
+    ) -> Result<(), BrowserError> {
+        let wait_timeout_ms = timeout_ms.unwrap_or(10_000);
+        {
+            let guard = self.ensure_active_page().await?;
+            let page = guard.as_ref().unwrap();
+            page.goto(url).await?;
+        }
+        self.reset_mouse_state().await;
+        if let Some(selector) = wait_for_selector {
+            let found = self.page_wait_for_selector(selector, wait_timeout_ms).await?;
+            if !found {
+                return Err(BrowserError::Interaction(format!(
+                    "page_navigate: selector '{selector}' not found within {wait_timeout_ms}ms"
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Executes JavaScript on the active page and returns the result as JSON.
+    /// Returns `serde_json::Value::Null` when the expression evaluates to `undefined`.
+    pub async fn page_evaluate(
+        &self,
+        js: &str,
+    ) -> Result<serde_json::Value, BrowserError> {
+        let guard = self.ensure_active_page().await?;
+        let page = guard.as_ref().unwrap();
+        let result = page.evaluate(js).await?;
+        match result.into_value() {
+            Ok(v) => Ok(v),
+            Err(_) => Ok(serde_json::Value::Null),
+        }
+    }
+
+    /// Clicks the first element matching `selector` on the active page.
+    /// Scrolls the element into view first, then uses CDP `Input.dispatchMouseEvent`
+    /// (mouseDown + mouseUp) so that the browser fires real pointer/mouse events.
+    pub async fn page_click(&self, selector: &str) -> Result<(), BrowserError> {
+        self.page_mouse_down(
+            Some(MouseTarget::Selector(selector.to_string())),
+            MouseButtonKind::Left,
+        )
+        .await?;
+        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        self.page_mouse_up(None, None).await
+    }
+
+    /// Moves the mouse cursor to a selector center or viewport coordinate.
+    pub async fn page_mouse_move(
+        &self,
+        target: MouseTarget,
+        steps: Option<u32>,
+        duration_ms: Option<u64>,
+    ) -> Result<(), BrowserError> {
+        use chromiumoxide::cdp::browser_protocol::input::DispatchMouseEventType;
+
+        let guard = self.ensure_active_page().await?;
+        let page = guard.as_ref().unwrap();
+        let (target_x, target_y) =
+            Self::resolve_mouse_target_with_page(page, &target, "page_mouse_move").await?;
+
+        let mut state = self.mouse_state.lock().await;
+        let start_x = state.x;
+        let start_y = state.y;
+        let pressed_button = state.pressed_button;
+        let total_steps = steps.unwrap_or(1).max(1);
+        let step_delay = duration_ms.and_then(|total| {
+            let per_step = total / u64::from(total_steps);
+            (per_step > 0).then(|| std::time::Duration::from_millis(per_step))
+        });
+
+        for step in 1..=total_steps {
+            let ratio = f64::from(step) / f64::from(total_steps);
+            let x = start_x + (target_x - start_x) * ratio;
+            let y = start_y + (target_y - start_y) * ratio;
+
+            Self::dispatch_mouse_event(
+                page,
+                DispatchMouseEventType::MouseMoved,
+                x,
+                y,
+                None,
+                pressed_button.map(MouseButtonKind::buttons_mask),
+                None,
+            )
+            .await?;
+
+            state.x = x;
+            state.y = y;
+
+            if step < total_steps {
+                if let Some(delay) = step_delay {
+                    tokio::time::sleep(delay).await;
+                }
+            }
         }
 
-        let html = page.content().await?;
-        close_page_quietly(page, "navigate").await;
-        Ok(html)
+        Ok(())
+    }
+
+    /// Presses a mouse button at the current cursor position or a resolved target.
+    pub async fn page_mouse_down(
+        &self,
+        target: Option<MouseTarget>,
+        button: MouseButtonKind,
+    ) -> Result<(), BrowserError> {
+        use chromiumoxide::cdp::browser_protocol::input::DispatchMouseEventType;
+
+        let guard = self.ensure_active_page().await?;
+        let page = guard.as_ref().unwrap();
+        let mut state = self.mouse_state.lock().await;
+
+        let (x, y) = if let Some(target) = target.as_ref() {
+            Self::resolve_mouse_target_with_page(page, target, "page_mouse_down").await?
+        } else {
+            (state.x, state.y)
+        };
+
+        if target.is_some()
+            && ((state.x - x).abs() > f64::EPSILON || (state.y - y).abs() > f64::EPSILON)
+        {
+            Self::dispatch_mouse_event(
+                page,
+                DispatchMouseEventType::MouseMoved,
+                x,
+                y,
+                None,
+                state.pressed_button.map(MouseButtonKind::buttons_mask),
+                None,
+            )
+            .await?;
+        }
+
+        Self::dispatch_mouse_event(
+            page,
+            DispatchMouseEventType::MousePressed,
+            x,
+            y,
+            Some(button),
+            Some(button.buttons_mask()),
+            Some(1),
+        )
+        .await?;
+
+        state.x = x;
+        state.y = y;
+        state.pressed_button = Some(button);
+        Ok(())
+    }
+
+    /// Releases a mouse button at the current cursor position or a resolved target.
+    pub async fn page_mouse_up(
+        &self,
+        target: Option<MouseTarget>,
+        button: Option<MouseButtonKind>,
+    ) -> Result<(), BrowserError> {
+        use chromiumoxide::cdp::browser_protocol::input::DispatchMouseEventType;
+
+        let guard = self.ensure_active_page().await?;
+        let page = guard.as_ref().unwrap();
+        let mut state = self.mouse_state.lock().await;
+
+        let release_button = button.or(state.pressed_button).unwrap_or(MouseButtonKind::Left);
+        let (x, y) = if let Some(target) = target.as_ref() {
+            Self::resolve_mouse_target_with_page(page, target, "page_mouse_up").await?
+        } else {
+            (state.x, state.y)
+        };
+
+        if target.is_some()
+            && ((state.x - x).abs() > f64::EPSILON || (state.y - y).abs() > f64::EPSILON)
+        {
+            Self::dispatch_mouse_event(
+                page,
+                DispatchMouseEventType::MouseMoved,
+                x,
+                y,
+                None,
+                state.pressed_button.map(MouseButtonKind::buttons_mask),
+                None,
+            )
+            .await?;
+        }
+
+        Self::dispatch_mouse_event(
+            page,
+            DispatchMouseEventType::MouseReleased,
+            x,
+            y,
+            Some(release_button),
+            Some(0),
+            Some(1),
+        )
+        .await?;
+
+        state.x = x;
+        state.y = y;
+        state.pressed_button = None;
+        Ok(())
+    }
+
+    /// Drags from one target to another using real mouse events.
+    pub async fn page_drag(
+        &self,
+        from: MouseTarget,
+        to: MouseTarget,
+        button: MouseButtonKind,
+        steps: Option<u32>,
+        duration_ms: Option<u64>,
+    ) -> Result<(), BrowserError> {
+        use chromiumoxide::cdp::browser_protocol::input::DispatchMouseEventType;
+
+        let guard = self.ensure_active_page().await?;
+        let page = guard.as_ref().unwrap();
+        let (from_x, from_y) =
+            Self::resolve_mouse_target_with_page(page, &from, "page_drag").await?;
+        let (to_x, to_y) =
+            Self::resolve_mouse_target_with_page(page, &to, "page_drag").await?;
+
+        let mut state = self.mouse_state.lock().await;
+        let total_steps = steps.unwrap_or(12).max(1);
+        let step_delay = duration_ms.and_then(|total| {
+            let per_step = total / u64::from(total_steps);
+            (per_step > 0).then(|| std::time::Duration::from_millis(per_step))
+        });
+
+        Self::dispatch_mouse_event(
+            page,
+            DispatchMouseEventType::MouseMoved,
+            from_x,
+            from_y,
+            None,
+            state.pressed_button.map(MouseButtonKind::buttons_mask),
+            None,
+        )
+        .await?;
+
+        Self::dispatch_mouse_event(
+            page,
+            DispatchMouseEventType::MousePressed,
+            from_x,
+            from_y,
+            Some(button),
+            Some(button.buttons_mask()),
+            Some(1),
+        )
+        .await?;
+
+        state.x = from_x;
+        state.y = from_y;
+        state.pressed_button = Some(button);
+
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+
+        for step in 1..=total_steps {
+            let ratio = f64::from(step) / f64::from(total_steps);
+            let x = from_x + (to_x - from_x) * ratio;
+            let y = from_y + (to_y - from_y) * ratio;
+
+            Self::dispatch_mouse_event(
+                page,
+                DispatchMouseEventType::MouseMoved,
+                x,
+                y,
+                None,
+                Some(button.buttons_mask()),
+                None,
+            )
+            .await?;
+
+            state.x = x;
+            state.y = y;
+
+            if step < total_steps {
+                if let Some(delay) = step_delay {
+                    tokio::time::sleep(delay).await;
+                }
+            }
+        }
+
+        Self::dispatch_mouse_event(
+            page,
+            DispatchMouseEventType::MouseReleased,
+            to_x,
+            to_y,
+            Some(button),
+            Some(0),
+            Some(1),
+        )
+        .await?;
+
+        state.x = to_x;
+        state.y = to_y;
+        state.pressed_button = None;
+        Ok(())
+    }
+
+    /// Polls the active page until `document.querySelector(selector)` is non-null
+    /// or `timeout_ms` elapses. Returns `true` if found, `false` on timeout.
+    pub async fn page_wait_for_selector(
+        &self,
+        selector: &str,
+        timeout_ms: u64,
+    ) -> Result<bool, BrowserError> {
+        let js = format!(
+            "document.querySelector('{}') !== null",
+            selector.replace('\'', "\\'"),
+        );
+        self.page_wait_for_function(&js, timeout_ms).await
+    }
+
+    /// Polls the active page until the JS expression returns a truthy value
+    /// or `timeout_ms` elapses. Returns `true` if truthy, `false` on timeout.
+    pub async fn page_wait_for_function(
+        &self,
+        js: &str,
+        timeout_ms: u64,
+    ) -> Result<bool, BrowserError> {
+        let timeout = std::time::Duration::from_millis(timeout_ms);
+        let start = std::time::Instant::now();
+        let poll = std::time::Duration::from_millis(200);
+
+        let guard = self.ensure_active_page().await?;
+        let page = guard.as_ref().unwrap();
+        loop {
+            let val: bool = page.evaluate(js).await?.into_value().unwrap_or(false);
+            if val {
+                return Ok(true);
+            }
+            if start.elapsed() >= timeout {
+                return Ok(false);
+            }
+            tokio::time::sleep(poll).await;
+        }
+    }
+
+    /// Closes only the active page (keeps the browser instance alive).
+    pub async fn close_active_page(&self) {
+        let mut guard = self.active_page.lock().await;
+        if let Some(page) = guard.take() {
+            close_page_quietly(page, "close_active_page").await;
+        }
+        drop(guard);
+        self.reset_mouse_state().await;
+    }
+
+    /// Gracefully closes the browser process via CDP.
+    pub async fn close_browser(&self) {
+        self.close_active_page().await;
+        use chromiumoxide::cdp::browser_protocol::browser::CloseParams;
+        if let Err(e) = self.browser.execute(CloseParams::default()).await {
+            tracing::debug!("browser close CDP command failed: {:?}", e);
+        }
     }
 
     pub async fn get_cookies(
