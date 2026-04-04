@@ -50,11 +50,11 @@ export function ChapterList({
   return (
     <>
       {/* Chapter list header */}
-      <div className="mb-3 flex items-center justify-between shrink-0">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <h2 className="text-sm font-semibold text-foreground">
           {t("manga.chapters")} ({sortedChapters.length})
         </h2>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {scanlators.length > 1 && (
             <div className="relative">
               <Users size={14} strokeWidth={2} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -128,7 +128,7 @@ export function ChapterList({
                 type="button"
                 onClick={() => onToggleChapter(chapter.id)}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-100",
+                  "flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-100",
                   chapter.selected ? "bg-primary/10" : "hover:bg-muted",
                 )}
               >
@@ -183,7 +183,7 @@ export function ChapterList({
                   )}
                 </div>
                 {chapter.date && (
-                  <span className="shrink-0 text-[11px] text-muted-foreground/40">
+                  <span className="shrink-0 pt-0.5 text-[11px] text-muted-foreground/40">
                     {chapter.date}
                   </span>
                 )}

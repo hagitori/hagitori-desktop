@@ -25,6 +25,7 @@ export default function MangaDetail() {
   const entry = useLibraryStore((s) => s.entries[mangaId]);
   const updateChapters = useLibraryStore((s) => s.updateChapters);
   const updateDetails = useLibraryStore((s) => s.updateDetails);
+  const sourceNames = useLibraryStore((s) => s.sourceNames);
   const setSourceSupportsDetails = useLibraryStore((s) => s.setSourceSupportsDetails);
   const supportsDetails = useLibraryStore(
     (s) => s.sourceSupportsDetails[entry?.manga?.source ?? ""] ?? false,
@@ -47,6 +48,9 @@ export default function MangaDetail() {
 
   const rawCover = details?.cover || manga?.cover || undefined;
   const coverSrc = getCoverUrl(rawCover);
+  const sourceDisplayName = manga
+    ? sourceNames[manga.source] || manga.source
+    : "";
 
   // update supportsDetails based on current extension (may have changed)
   useEffect(() => {
@@ -238,6 +242,7 @@ export default function MangaDetail() {
       <MangaHeader
         manga={manga}
         details={details}
+        sourceDisplayName={sourceDisplayName}
         coverSrc={coverSrc}
         isUpdating={isUpdating}
         onUpdate={handleUpdate}

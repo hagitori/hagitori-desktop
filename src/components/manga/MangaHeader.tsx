@@ -9,6 +9,7 @@ import type { Manga, MangaDetails } from "@/types";
 export interface MangaHeaderProps {
   manga: Manga;
   details: MangaDetails | null;
+  sourceDisplayName: string;
   coverSrc: string | undefined;
   isUpdating: boolean;
   onUpdate: () => void;
@@ -17,6 +18,7 @@ export interface MangaHeaderProps {
 export function MangaHeader({
   manga,
   details,
+  sourceDisplayName,
   coverSrc,
   isUpdating,
   onUpdate,
@@ -46,9 +48,6 @@ export function MangaHeader({
         <h1 className="text-xl font-bold tracking-tight text-foreground text-balance">
           {manga.name}
         </h1>
-        <p className="mt-0.5 text-xs text-muted-foreground/60">
-          {manga.source}
-        </p>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {details?.status && (
             <Badge variant="primary" size="md">
@@ -56,7 +55,7 @@ export function MangaHeader({
             </Badge>
           )}
           <Badge variant="default" size="md">
-            {manga.source}
+            {sourceDisplayName || manga.source}
           </Badge>
         </div>
         {/* update button */}
