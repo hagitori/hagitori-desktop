@@ -2110,6 +2110,7 @@ dependencies = [
  "hagitori-http",
  "hmac",
  "md-5",
+ "parking_lot",
  "rquickjs",
  "scraper",
  "serde",
