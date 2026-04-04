@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Download,
   FolderOpen,
@@ -5,7 +6,7 @@ import {
   Palette,
   Puzzle,
 } from "lucide-react";
-import { Button, Card, Select, Toggle } from "@/components/ui";
+import { Button, Select, Toggle } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 interface SettingsOption {
@@ -43,6 +44,67 @@ interface SettingsDesktopViewProps {
   onSetMaxConcurrentPages: (value: number) => void;
 }
 
+interface SettingsSectionProps {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}
+
+function SettingsSection({
+  icon,
+  title,
+  children,
+}: SettingsSectionProps) {
+  return (
+    <section className="mb-8">
+      <div className="mb-3 flex items-center gap-3">
+        <div className="rounded-lg bg-primary/10 p-2 text-primary">
+          {icon}
+        </div>
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+interface SettingsRowProps {
+  title: string;
+  description: string;
+  children: ReactNode;
+  isLast?: boolean;
+  alignStart?: boolean;
+}
+
+function SettingsRow({
+  title,
+  description,
+  children,
+  isLast = false,
+  alignStart = false,
+}: SettingsRowProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 px-4 py-4 lg:flex-row lg:justify-between",
+        alignStart ? "lg:items-start" : "lg:items-center",
+        !isLast && "border-b border-border",
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground/70">
+          {description}
+        </p>
+      </div>
+      <div className="w-full lg:w-auto lg:shrink-0">{children}</div>
+    </div>
+  );
+}
+
 export function SettingsDesktopView({
   title,
   description,
@@ -72,115 +134,84 @@ export function SettingsDesktopView({
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
 
-      <div className="grid flex-1 gap-4 overflow-y-auto lg:grid-cols-2">
-        <Card className="space-y-4" padding="lg">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <Palette size={18} strokeWidth={2} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                {appearanceTitle}
-              </h2>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {selects.map((select) => (
-              <div key={select.id} className="space-y-2">
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {select.label}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground/70">
-                    {select.description}
-                  </p>
-                </div>
-                <Select
-                  id={select.id}
-                  value={select.value}
-                  options={select.options}
-                  onChange={select.onChange}
-                />
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="space-y-4" padding="lg">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <Download size={18} strokeWidth={2} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                {downloadTitle}
-              </h2>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <div className="rounded-xl border border-border bg-muted/60 px-4 py-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {downloadTitle}
-              </p>
-              <p className="mt-1 truncate text-sm text-foreground">
-                {downloadPath || "-"}
-              </p>
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<FolderOpen size={14} strokeWidth={2} />}
-              onClick={onChooseDir}
+      <div className="flex-1 overflow-y-auto">
+        <SettingsSection
+          icon={<Palette size={18} strokeWidth={2} />}
+          title={appearanceTitle}
+        >
+          {selects.map((select, index) => (
+            <SettingsRow
+              key={select.id}
+              title={select.label}
+              description={select.description}
+              isLast={index === selects.length - 1}
             >
-              {chooseDirLabel}
-            </Button>
-          </div>
-        </Card>
+              <Select
+                id={select.id}
+                value={select.value}
+                options={select.options}
+                onChange={select.onChange}
+                className="w-full lg:w-[220px]"
+              />
+            </SettingsRow>
+          ))}
+        </SettingsSection>
 
-        <Card className="space-y-4" padding="lg">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <Puzzle size={18} strokeWidth={2} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                {extensionsTitle}
-              </h2>
-            </div>
-          </div>
+        <SettingsSection
+          icon={<Download size={18} strokeWidth={2} />}
+          title={downloadTitle}
+        >
+          <SettingsRow
+            title={downloadTitle}
+            description={chooseDirLabel}
+            isLast
+            alignStart
+          >
+            <div className="flex w-full max-w-[420px] flex-col items-start gap-3 lg:items-end">
+              <div className="w-full rounded-xl border border-border bg-muted/60 px-4 py-3">
+                <p className="truncate text-sm text-foreground">
+                  {downloadPath || "-"}
+                </p>
+              </div>
 
-          <Toggle
-            checked={autoUpdateExtensions}
-            onChange={onToggleAutoUpdateExtensions}
-            label={autoUpdateExtensionsLabel}
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<FolderOpen size={14} strokeWidth={2} />}
+                onClick={onChooseDir}
+              >
+                {chooseDirLabel}
+              </Button>
+            </div>
+          </SettingsRow>
+        </SettingsSection>
+
+        <SettingsSection
+          icon={<Puzzle size={18} strokeWidth={2} />}
+          title={extensionsTitle}
+        >
+          <SettingsRow
+            title={autoUpdateExtensionsLabel}
             description={autoUpdateExtensionsDescription}
-          />
-        </Card>
+            isLast
+          >
+            <Toggle
+              checked={autoUpdateExtensions}
+              onChange={onToggleAutoUpdateExtensions}
+            />
+          </SettingsRow>
+        </SettingsSection>
 
-        <Card className="space-y-4" padding="lg">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <Gauge size={18} strokeWidth={2} />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                {performanceTitle}
-              </h2>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-muted/40 px-4 py-3">
-            <p className="text-sm font-medium text-foreground">
-              {maxConcurrentPagesLabel}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground/70">
-              {maxConcurrentPagesDescription}
-            </p>
-
-            <div className="mt-4 inline-flex items-center rounded-lg border border-border bg-muted p-1">
+        <SettingsSection
+          icon={<Gauge size={18} strokeWidth={2} />}
+          title={performanceTitle}
+        >
+          <SettingsRow
+            title={maxConcurrentPagesLabel}
+            description={maxConcurrentPagesDescription}
+            isLast
+          >
+            <div className="inline-flex items-center rounded-lg border border-border bg-muted p-1">
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
                   key={value}
@@ -197,8 +228,8 @@ export function SettingsDesktopView({
                 </button>
               ))}
             </div>
-          </div>
-        </Card>
+          </SettingsRow>
+        </SettingsSection>
       </div>
     </div>
   );
