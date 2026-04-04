@@ -26,6 +26,10 @@ export const ptBr = {
     mangaCount: "{count} obra(s)",
     chapterCount: "{count} capítulo(s)",
     lastUpdated: "Atualizado em",
+    viewOptions: "Opcoes de visualizacao",
+    gridView: "Grade",
+    listView: "Lista",
+    cardsPerRow: "Cards por linha",
   },
   manga: {
     chapters: "Capítulos",

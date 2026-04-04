@@ -26,6 +26,10 @@ export const en = {
     mangaCount: "{count} source(s)",
     chapterCount: "{count} chapter(s)",
     lastUpdated: "Updated on",
+    viewOptions: "View options",
+    gridView: "Grid",
+    listView: "List",
+    cardsPerRow: "Cards per row",
   },
   manga: {
     chapters: "Chapters",
