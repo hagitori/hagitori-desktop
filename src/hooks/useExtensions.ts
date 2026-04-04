@@ -24,6 +24,8 @@ export function useExtensions() {
     mutationFn: (id: string) => removeCatalogExtension(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["extensions"] });
+      queryClient.invalidateQueries({ queryKey: ["extension-updates"] });
+      queryClient.invalidateQueries({ queryKey: ["catalog"] });
     },
   });
 

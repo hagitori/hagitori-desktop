@@ -14,13 +14,23 @@ export function useExtensionFilters({ extensions, updates, search }: UseExtensio
     ext.name.toLowerCase().includes(search.toLowerCase()),
   );
 
+  const catalogExtensions = useMemo(
+    () => updates.filter((ext) => ext.status === "not_installed"),
+    [updates],
+  );
+
+  const pendingUpdates = useMemo(
+    () => updates.filter((ext) => ext.status === "update_available"),
+    [updates],
+  );
+
   const availableLangs = useMemo(() => {
     const langs = new Set<string>();
-    for (const ext of updates) {
+    for (const ext of catalogExtensions) {
       if (ext.lang) langs.add(ext.lang);
     }
     return Array.from(langs).sort();
-  }, [updates]);
+  }, [catalogExtensions]);
 
   const toggleLang = (lang: string) => {
     setSelectedLangs((prev) => {
@@ -36,11 +46,15 @@ export function useExtensionFilters({ extensions, updates, search }: UseExtensio
 
   const clearLangs = () => setSelectedLangs(new Set());
 
-  const filteredUpdates = updates.filter((ext) => {
+  const filteredCatalogExtensions = catalogExtensions.filter((ext) => {
     const matchesSearch = ext.name.toLowerCase().includes(search.toLowerCase());
     const matchesLang = selectedLangs.size === 0 || selectedLangs.has(ext.lang);
     return matchesSearch && matchesLang;
   });
+
+  const filteredPendingUpdates = pendingUpdates.filter((ext) =>
+    ext.name.toLowerCase().includes(search.toLowerCase()),
+  );
 
   const updatesAvailableCount = updates.filter(
     (u) => u.status === "update_available",
@@ -48,7 +62,9 @@ export function useExtensionFilters({ extensions, updates, search }: UseExtensio
 
   return {
     filteredExtensions,
-    filteredUpdates,
+    filteredUpdates: filteredCatalogExtensions,
+    filteredCatalogExtensions,
+    filteredPendingUpdates,
     availableLangs,
     selectedLangs,
     toggleLang,

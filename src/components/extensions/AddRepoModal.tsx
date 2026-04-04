@@ -6,7 +6,7 @@ import { setCatalogUrl, getConfig } from "@/lib/tauri";
 
 export interface AddRepoModalProps {
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (url: string) => void;
 }
 
 export function AddRepoModal({ onClose, onSuccess }: AddRepoModalProps) {
@@ -47,9 +47,10 @@ export function AddRepoModal({ onClose, onSuccess }: AddRepoModalProps) {
     setError("");
 
     try {
-      await setCatalogUrl(url.trim());
+      const normalizedUrl = url.trim();
+      await setCatalogUrl(normalizedUrl);
       toast.success(t("extensions.addRepoSuccess"));
-      onSuccess();
+      onSuccess(normalizedUrl);
     } catch (err) {
       setError(String(err));
       toast.error(t("extensions.addRepoError"));
